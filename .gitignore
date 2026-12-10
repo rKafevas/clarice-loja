@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pip-cache/
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.zip
+*.lnk
+simulado_*.html
+dist/
+build/
+*.egg-info/

@@ -1,0 +1,32 @@
+# Decisões de arquitetura
+
+- SQLite local com WAL, chaves estrangeiras por conexão e verificação de integridade na abertura.
+- Dinheiro em centavos inteiros. Produtos de maquiagem são vendidos por unidade inteira.
+- Estoque resulta da soma de movimentações. O saldo inicial também será uma movimentação.
+- SKU é obrigatório e código de barras é opcional. Busca pelo nome normalizado e SKU.
+- Fiado e contas a pagar estão no schema para evolução, com fluxo de uso previsto para a Fase 2.
+- A dona administra usuários, caixa, descontos e estornos. O funcionário pode finalizar vendas e receber pagamentos.
+- Senhas Argon2. Auditoria de login e alterações na mesma transação. A tabela de auditoria rejeita alterações e exclusões por trigger.
+- Backups usam a API de backup do SQLite, que produz cópia consistente mesmo em WAL. Pasta local configurável, com retenção inicial de 30 cópias por tipo.
+- Instantes são gravados em UTC como texto ISO 8601 com largura fixa. Datas civis de vencimento usam `AAAA-MM-DD`.
+- `schema_version` é a tabela de controle de migrações do Alembic.
+- As dependências declaradas são as exigidas pelo projeto. QtCharts integra PySide6.
+- Na fase Produtos, a dona gerencia cadastros e o funcionário consulta. A migração adiciona `produtos.gerenciar` ao perfil da dona.
+- A busca de produtos ignora acentos no nome e normaliza SKU para maiúsculas. A lista mostra até 200 resultados por consulta para manter a interface responsiva.
+- `tzdata` fornece os fusos IANA no Windows, necessário para exibir instantes UTC em `America/Recife` ou no fuso configurado.
+- O estoque usa exclusivamente movimentações. Compras com vários itens, saldo inicial, ajustes e perdas são confirmados em transação única. O serviço reserva a escrita SQLite antes de ler o saldo para impedir duas saídas simultâneas com base no mesmo estoque.
+- A dona registra movimentações e fornecedores para compras. O funcionário consulta saldo e histórico. O custo atual após compra usa média ponderada, arredondada para centavos.
+- A dona abre e fecha o caixa e faz sangrias e suprimentos. O funcionário consulta sessões. O valor esperado usa o inicial mais entradas em dinheiro menos saídas em dinheiro vinculadas ao caixa. Pix e cartões ficam fora da conferência física.
+- Sangrias e suprimentos são lançamentos financeiros com tipo próprio e motivo. Relatórios consolidados deverão tratá-los como transferências internas para não inflar receitas ou despesas.
+- A finalização da venda reserva a escrita SQLite antes de verificar o saldo, exige caixa aberto e confirma venda, itens, pagamentos, estoque, financeiro e auditoria em uma transação. O valor entregue em dinheiro gera troco, enquanto o lançamento financeiro registra o valor líquido aplicado à venda.
+- O desconto geral é rateado entre itens em centavos, preservando exatamente o total. A dona autoriza descontos e estornos. O funcionário finaliza vendas sem desconto e recebe pagamentos.
+- Estorno integral exige motivo e caixa aberto. Ele registra movimentos de estoque e lançamentos financeiros reversos vinculados aos originais. A devolução em dinheiro exige valor esperado suficiente na sessão atual.
+- Busca exata por SKU ou código de barras tem prioridade no PDV para funcionar com um leitor USB que digita e envia Enter. Fiado permanece indisponível no PDV até a fase prevista.
+- A tela Financeiro fica restrita à dona. Lançamentos manuais têm categoria, direção, forma, descrição e valor positivo. Categorias de sistema usadas em vendas, estornos e caixa não podem ser selecionadas para lançamentos manuais.
+- Lançamentos manuais em dinheiro usam a sessão aberta e recusam saídas superiores ao valor esperado. Pix e cartões podem ser registrados sem caixa aberto. Estornos manuais criam lançamentos reversos, inclusive quando a sessão original já foi fechada.
+- Filtros por datas usam o dia civil no fuso configurado e limites UTC no banco. O resumo financeiro inclui vendas, estornos e lançamentos manuais, excluindo sangrias e suprimentos do total de receitas e despesas.
+- Relatórios ficam restritos à dona pela permissão `financeiro.consultar`. Consultas usam um snapshot SQLite de leitura. O inventário inclui produtos ativos e inativos, soma movimentos e multiplica saldo pelo custo atual; o alerta de mínimo considera apenas produtos ativos com saldo estritamente menor que o mínimo.
+- Vendas e lucro bruto incluem apenas vendas atualmente finalizadas. O lucro por produto usa a receita líquida após desconto e o custo unitário histórico gravado no item. O fluxo de caixa usa a data dos lançamentos financeiros, inclusive estornos, e exclui sangrias e suprimentos. Seu acumulado parte de zero no início do período filtrado.
+- CSV usa UTF-8 com BOM e separador `;`; XLSX preserva valores monetários como números decimais; PDF apresenta tabela paginada. A exportação grava um arquivo temporário na pasta de destino e o substitui ao concluir. Geração e exportação rodam fora da thread da interface.
+- A restauração pela interface usa a permissão `backup.restaurar`, concedida apenas à dona. O arquivo é verificado em segundo plano antes da confirmação. A troca ocorre após o fechamento da janela e das conexões; uma cópia `pre_restauracao` do estado atual é criada na pasta configurada. O backup escolhido é copiado para um arquivo temporário validado e só então substitui o banco. Versões Alembic conhecidas são aceitas e migradas na próxima abertura; versões desconhecidas são recusadas.
+- O acabamento visual usa apenas Qt Widgets e uma folha de estilos central, sem dependências adicionais. Rosa claro compõe as superfícies, rosa escuro indica ações principais e estados selecionados, e tons verde/âmbar sinalizam o caixa. Relatórios são invalidados quando o tipo ou período muda, evitando exportar dados de filtros antigos.

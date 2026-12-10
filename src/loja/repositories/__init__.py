@@ -1,0 +1,1 @@
+"""Acesso aos agregados persistidos."""
