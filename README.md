@@ -2,6 +2,10 @@
 
 Sistema local de gestão de loja para Windows. As fases Produtos, Estoque, Caixa, PDV, Financeiro e Relatórios oferecem cadastro, compras, movimentações, conferência do dinheiro físico, vendas, lançamentos financeiros e análises, além de login, auditoria e backup.
 
+## Documentação
+
+Consulte a [documentação completa](docs/DOCUMENTACAO_COMPLETA.md) para instalação, rotina de uso, permissões, regras de dados, backup/restauração, arquitetura, testes, limitações e próximos passos. Também estão disponíveis o [teste prático](TESTE_PRATICO.md), o guia de [instalação em outro notebook](INSTALAR_EM_OUTRO_NOTEBOOK.md), o guia de [atualização](ATUALIZAR_EM_OUTRO_NOTEBOOK.md) e as [decisões de arquitetura](DECISIONS.md).
+
 A interface usa tema claro em rosa, navegação lateral com indicação da seção ativa, botões arredondados e destaque para totais e estados do caixa. No login, é possível mostrar ou ocultar a senha. No PDV, a busca informa o resultado e o botão de finalizar só fica disponível com caixa aberto e itens no carrinho.
 
 ## Instalar e executar
